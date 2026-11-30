@@ -8,8 +8,6 @@ class extends do Fn.pipe [
     shadowed, renderable, styleable 
   ]
 
-  @tag "named-icon"
-
   @sheets [
     component
     icons
@@ -23,5 +21,7 @@ class extends do Fn.pipe [
     else
       name
     @render HTML.i class: "ri-#{ icon }"
+
+  @tag "named-icon"
 
   

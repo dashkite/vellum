@@ -1,5 +1,4 @@
 import * as Fn from "@dashkite/joy/function"
-import * as Time from "@dashkite/joy/time"
 import Registry from "@dashkite/registry"
 import {
   shadowed, renderable
@@ -21,8 +20,6 @@ class extends do Fn.pipe [
     eventful
   ]
 
-  @tag "status-indicator"
-
   @sheets [
     component
     icons
@@ -41,8 +38,9 @@ class extends do Fn.pipe [
       .forward "*"
       .when "connect", ->
         @render html()
-        loop
-          loop
-            message = await channel.receive()
-            break if message.name in types
-          @render html message
+        while ( message = await channel.receive() )?
+          if message.name in types
+            @render html message
+        return
+
+  @tag "status-indicator"

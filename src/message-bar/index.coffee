@@ -1,5 +1,4 @@
 import * as Fn from "@dashkite/joy/function"
-import * as Time from "@dashkite/joy/time"
 import Registry from "@dashkite/registry"
 import {
   shadowed, renderable
@@ -20,8 +19,6 @@ class extends do Fn.pipe [
     styleable, reactive
     eventful
   ]
-
-  @tag "message-bar"
 
   @sheets [
     component
@@ -51,3 +48,5 @@ class extends do Fn.pipe [
               message = await channel.receive()
               break if message.name in types
             @render html message
+
+  @tag "message-bar"

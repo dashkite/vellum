@@ -1,7 +1,15 @@
-import * as Arr from "@dashkite/joy/array"
-import * as It from "@dashkite/joy/iterable"
 import Generic from "@dashkite/generic"
 import HTML from "@dashkite/domo"
+
+supportsHintPopover = do ->
+  return false unless document?
+  probe = document.createElement "div"
+  probe.setAttribute "popover", "hint"
+  probe.popover == "hint"
+
+hasOption = ( value ) ->
+  ( value instanceof Node ) ||
+    ( ( typeof value == "string" ) && ( value.length > 0 ) )
 
 Render =
   
@@ -34,10 +42,13 @@ template = ( specifier ) ->
 
   HTML.main class: ( Render.classes specifier ), [
 
-    if specifier.hint?
-      HTML.div id: "hint", popover: "hint", [
-        Render.option "hint", specifier
-      ]
+    if hasOption specifier.hint
+      HTML.div
+        id: "hint"
+        popover: if supportsHintPopover then "hint" else "auto"
+        [
+          Render.option "hint", specifier
+        ]
 
     HTML.div [
 
@@ -45,9 +56,14 @@ template = ( specifier ) ->
         Render.option "label", specifier
       ]
 
-      if specifier.hint?
-        HTML.button type: "button", popovertarget: "hint", 
-          HTML.tag "named-icon", name: "information"
+      if hasOption specifier.hint
+        HTML.button
+          type: "button"
+          popovertarget: "hint"
+          "aria-label": "Hint"
+          [
+            HTML.tag "named-icon", name: "information"
+          ]
 
     ]
   
@@ -65,8 +81,8 @@ template = ( specifier ) ->
         placeholder: specifier.placeholder
 
     # admonition
-    if specifier.error?
-      HTML.div class: "error", [
+    if hasOption specifier.error
+      HTML.div id: "error", class: "error", [
         HTML.tag "named-icon", name: "error"
         Render.option "error", specifier
       ]

@@ -51,8 +51,6 @@ events = ( base ) ->
             selected = Options.selected @
             if selected?
               selected.classList.remove "selected"
-              span = selected.querySelector "span"
-              input = @root.querySelector "input"
               Options.change selected, @
 
           else
@@ -74,14 +72,14 @@ events = ( base ) ->
         @dom.value = event.target.value
 
     @focusin()
-      .apply ( event ) ->
+      .apply ( _event ) ->
         if ( Options.list @ ).elements.length > 0
           @dom.dataset.state = "open"
     
     @focusout()
       .matches "input"
       .intercept()
-      .apply ( event ) ->
+      .apply ( _event ) ->
         @dom.dataset.state = "closed"
 
 export default events

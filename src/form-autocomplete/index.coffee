@@ -2,7 +2,7 @@ import * as Fn from "@dashkite/joy/function"
 import $ from "@dashkite/zest"
 import { 
   shadowed, field, renderable, styleable, 
-  reactive, eventful, observable
+  reactive, observable
 } from "@dashkite/wayland"
 import { component, forms, icons } from "@dashkite/posh"
 
@@ -14,8 +14,6 @@ class extends do Fn.pipe [
     shadowed, field, renderable, styleable, 
     reactive, observable, events
   ]
-
-  @tag "form-autocomplete"
 
   @sheets [ component, forms, icons, css ]
 
@@ -34,3 +32,5 @@ class extends do Fn.pipe [
           @render html { host.attributes..., host.slots... }
       yield event
     return
+
+  @tag "form-autocomplete"
