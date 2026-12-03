@@ -2,17 +2,19 @@ import Generic from "@dashkite/generic"
 import HTML from "@dashkite/domo"
 
 supportsHintPopover = do ->
-  return false unless document?
-  probe = document.createElement "div"
-  probe.setAttribute "popover", "hint"
-  probe.popover == "hint"
+  if document?
+    probe = document.createElement "div"
+    probe.setAttribute "popover", "hint"
+    probe.popover == "hint"
+  else
+    false
 
 hasOption = ( value ) ->
   ( value instanceof Node ) ||
-    ( ( typeof value == "string" ) && ( value.length > 0 ) )
+    (( typeof value == "string" ) && ( value.length > 0 ))
 
 Render =
-  
+
   classes: ( specifier ) ->
     result = "field"
     if specifier.type?
@@ -29,8 +31,9 @@ Render =
         Render.option name, specifier[ name ]
 
       .define [ String, undefined ], ( name ) ->
-        console.warn "form-field:
-          no value specified for #{ name }"
+        if process?.env?.DEBUG?
+          console.warn "form-field: no value specified for #{ name }"
+        return
 
       .define [ String, Node ], ( name ) ->
         HTML.slot { name }
@@ -66,7 +69,7 @@ template = ( specifier ) ->
           ]
 
     ]
-  
+
     if specifier.input?
       HTML.slot name: "input"
     else

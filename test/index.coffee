@@ -3,7 +3,7 @@ import esbuild from "esbuild"
 import assert from "@dashkite/assert"
 import { test } from "@dashkite/amen"
 import print from "@dashkite/amen-console"
-import { pipe, tee } from "@dashkite/joy/function"
+import { pipe } from "@dashkite/joy/function"
 import * as K from "@dashkite/katana"
 import Mimic from "@dashkite/mimic"
 
@@ -44,7 +44,8 @@ beforeDefineHtmlPage = """
     <head><meta charset="utf-8"></head>
     <body>
       <form id="pre-form">
-        <form-field id="pre-textarea" name="body" type="prose" label="Body" input required>
+        <form-field id="pre-textarea" name="body" type="prose"
+          label="Body" input required>
           <textarea slot="input">Initial</textarea>
           <div slot="hint">Tip</div>
         </form-field>
@@ -58,8 +59,10 @@ beforeDefineHtmlPage = """
             <option value="admin">Admin</option>
           </select>
         </form-field>
-        <form-field id="pre-internal" name="email" type="email" label="Email" value="ada@example.org" required></form-field>
-        <form-autocomplete id="pre-auto" name="author" value="Ada" placeholder="Author">
+        <form-field id="pre-internal" name="email" type="email"
+          label="Email" value="ada@example.org" required></form-field>
+        <form-autocomplete id="pre-auto" name="author" value="Ada"
+          placeholder="Author">
           <div slot="option" data-value="ada">Ada</div>
         </form-autocomplete>
       </form>
@@ -72,7 +75,9 @@ beforeDefineHtmlPage = """
         window.__beforeDefineSnapshot = {
           formFieldDefined: Boolean(customElements.get("form-field")),
           namedIconDefined: Boolean(customElements.get("named-icon")),
-          hasShadowBefore: Boolean(document.getElementById("pre-textarea").shadowRoot)
+          hasShadowBefore: Boolean(
+            document.getElementById("pre-textarea").shadowRoot
+          )
         };
       </script>
       <script type="module" src="/before-define.js"></script>
@@ -81,40 +86,43 @@ beforeDefineHtmlPage = """
 """
 
 verifyMimicPopoverClick = ( selector ) ->
-  tee pipe [
-    Mimic.select selector
-    Mimic.shadow
-    tee pipe [
-      Mimic.select "#hint"
-      Mimic.evaluate ( node ) -> node.matches ":popover-open"
-      K.peek ([ open ]) -> assert.equal open, false
-    ]
-    tee pipe [
-      Mimic.select "button[popovertarget='hint']"
-      Mimic.click
-    ]
-    tee pipe [
-      Mimic.select "#hint"
-      Mimic.evaluate ( node ) -> node.matches ":popover-open"
-      K.peek ([ open ]) -> assert.equal open, true
-    ]
-    tee pipe [
-      Mimic.select "button[popovertarget='hint']"
-      Mimic.click
-    ]
-    tee pipe [
-      Mimic.select "#hint"
-      Mimic.evaluate ( node ) -> node.matches ":popover-open"
-      K.peek ([ open ]) -> assert.equal open, false
-    ]
-  ]
+  K.peek ( page ) ->
+    coords = await page.evaluate ( sel ) ->
+      host = document.querySelector sel
+      btn = host?.shadowRoot?.querySelector "button[popovertarget='hint']"
+      btn.scrollIntoView block: "center", behavior: "instant"
+      r = btn.getBoundingClientRect()
+      { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    , selector
+    isOpen = ->
+      page.evaluate ( sel ) ->
+        host = document.querySelector sel
+        hint = host?.shadowRoot?.querySelector "#hint"
+        hint?.matches ":popover-open"
+      , selector
+    assert.equal ( await isOpen()), false
+    await page.mouse.click coords.x, coords.y
+    assert.equal ( await isOpen()), true
+    await page.mouse.click coords.x, coords.y
+    assert.equal ( await isOpen()), false
+    return
 
-start = ( port, pageErrors, consoleErrors ) ->
+start = ({ port, pageErrors, consoleErrors, state }) ->
   mainPayload = null
+  mark = ( label ) ->
+    K.peek ->
+      state.step = label
+      return
   run = pipe [
+    mark "browser"
     Mimic.browser
+    mark "context"
     Mimic.context
+    mark "page"
     Mimic.page
+    K.peek ( page ) ->
+      await page.bringToFront()
+      return
     Mimic.console ( message ) ->
       if message.type() == "error"
         consoleErrors.push message.text()
@@ -122,19 +130,31 @@ start = ( port, pageErrors, consoleErrors ) ->
     Mimic.error ( error ) ->
       pageErrors.push ( error?.message ? String error )
       Mimic.report.error error
-    Mimic.goto "http://localhost:#{ port }/"
+    mark "goto-main"
+    Mimic.goto "http://127.0.0.1:#{ port }/"
+    mark "waitFor-main"
     Mimic.waitFor ( -> ( window.__test? ) || ( window.__testError? )),
       timeout: 10000
+      polling: 50
+    mark "popover-main"
     verifyMimicPopoverClick "#mimic-popover-field"
+    mark "eval-main"
     Mimic.evaluate ->
       results: window.__test
       error: window.__testError
     K.peek ( main ) -> mainPayload = main
     K.drop
-    Mimic.goto "http://localhost:#{ port }/before-define.html"
-    Mimic.waitFor ( -> ( window.__beforeDefineTest? ) || ( window.__beforeDefineTestError? )),
+    mark "goto-before-define"
+    Mimic.goto "http://127.0.0.1:#{ port }/before-define.html"
+    mark "waitFor-before-define"
+    Mimic.waitFor ( ->
+      ( window.__beforeDefineTest? ) || ( window.__beforeDefineTestError? )
+    ),
       timeout: 10000
+      polling: 50
+    mark "popover-before-define"
     verifyMimicPopoverClick "#pre-textarea"
+    mark "eval-before-define"
     Mimic.evaluate ->
       results: window.__beforeDefineTest
       error: window.__beforeDefineTestError
@@ -150,27 +170,28 @@ finish = pipe [
 evaluateResults = ({ runnerError, payload, pageErrors, consoleErrors }) ->
   if runnerError?
     print await test "Vellum Browser Runner", -> throw runnerError
-    return false
-  if payload?.main?.error?
+    false
+  else if payload?.main?.error?
     print await test "Vellum Browser Execution", ->
       throw new Error payload.main.error.message
-    return false
-  if payload?.beforeDefine?.error?
+    false
+  else if payload?.beforeDefine?.error?
     print await test "Vellum Before-Define Execution", ->
       throw new Error payload.beforeDefine.error.message
-    return false
-  if pageErrors.length > 0
+    false
+  else if pageErrors.length > 0
     print await test "Vellum Browser Page Errors", ->
       throw new Error pageErrors.join "; "
-    return false
-  if consoleErrors.length > 0
+    false
+  else if consoleErrors.length > 0
     print await test "Vellum Browser Console Errors", ->
       throw new Error consoleErrors.join "; "
-    return false
-  if payload?.main?.results? && payload?.beforeDefine?.results?
+    false
+  else if ( payload?.main?.results? ) && ( payload?.beforeDefine?.results? )
     print payload.main.results
     print payload.beforeDefine.results
-    ( allPassed payload.main.results ) && ( allPassed payload.beforeDefine.results )
+    ( allPassed payload.main.results ) &&
+      ( allPassed payload.beforeDefine.results )
   else
     print await test "Vellum Browser Results", ->
       throw new Error "Missing browser test results"
@@ -183,7 +204,8 @@ do ->
   purityPassed = allPassed purityResult
 
   script = await buildClientBundle "build/browser/test/client/index.js"
-  beforeDefineScript = await buildClientBundle "build/browser/test/client/before-define.js"
+  beforeDefineScript =
+    await buildClientBundle "build/browser/test/client/before-define.js"
 
   app = express()
   app.get "/", ( _req, res ) ->
@@ -203,7 +225,7 @@ do ->
     res.end()
 
   server = await new Promise ( resolve ) ->
-    s = app.listen 0, -> resolve s
+    s = app.listen 0, "127.0.0.1", -> resolve s
 
   { port } = server.address()
 
@@ -213,8 +235,17 @@ do ->
   pageErrors = []
   consoleErrors = []
 
+  state = { step: "init" }
+
   try
-    stack = await start port, pageErrors, consoleErrors
+    timeoutPromise = new Promise ( _resolve, reject ) ->
+      setTimeout ( ->
+        reject new Error "Browser timeout at step: #{ state.step }"
+      ), 15000
+    stack = await Promise.race [
+      start { port, pageErrors, consoleErrors, state }
+      timeoutPromise
+    ]
     [ _rest..., payload ] = stack
   catch error
     runnerError = error
@@ -223,6 +254,7 @@ do ->
       await finish stack
     server.close()
 
-  browserPassed = await evaluateResults { runnerError, payload, pageErrors, consoleErrors }
+  browserPassed =
+    await evaluateResults { runnerError, payload, pageErrors, consoleErrors }
 
   process.exit if purityPassed && browserPassed then 0 else 1

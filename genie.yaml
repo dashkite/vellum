@@ -16,7 +16,6 @@ stylus:
     browser:
       - preset: css
         glob:
-          - src/index.styl
           - test/client/index.styl
       - preset: js
         glob:
@@ -27,3 +26,6 @@ atlas:
   target: ./build/browser/test/client/index.html
   entries:
     - ./build/browser/test/client/index.js
+
+audit:
+  autonomous: true

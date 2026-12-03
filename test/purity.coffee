@@ -27,10 +27,12 @@ fileExists = ( target ) ->
 
 resolveImportTarget = ( filePath, specifier ) ->
   base = path.resolve ( path.dirname filePath ), specifier
-  return true if await fileExists base
-  return true if await fileExists "#{ base }.js"
-  return true if await fileExists ( path.join base, "index.js" )
-  false
+  if await fileExists base
+    true
+  else if await fileExists "#{ base }.js"
+    true
+  else
+    await fileExists ( path.join base, "index.js" )
 
 stripComments = ( source ) ->
   source
@@ -52,7 +54,8 @@ checkFilePurity = ( filePath ) ->
     "#{ rel } must not call CommonJS require()"
   assert !( /\bmodule\.exports\b/.test content ),
     "#{ rel } must not assign module.exports"
-  importPattern = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["'](\.[^"']+)["']/g
+  importPattern =
+    /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["'](\.[^"']+)["']/g
   for match from content.matchAll importPattern
     specifier = match[ 1 ]
     exists = await resolveImportTarget filePath, specifier
@@ -62,14 +65,15 @@ checkFilePurity = ( filePath ) ->
 export default ->
   test "Browser Artifact Purity", [
 
-    test "compiled browser source files contain zero Node leaks or dangling imports", ->
+    test "compiled browser files contain zero Node leaks or bad imports", ->
       files = await collectJavaScriptFiles srcRoot
-      assert ( files.length > 0 ), "expected compiled JS files in build/browser/src"
+      assert ( files.length > 0 ),
+        "expected compiled JS files in build/browser/src"
       for filePath from files
         await checkFilePurity filePath
       return
 
-    test "esbuild bundles @dashkite/vellum browser entrypoint cleanly as ESM", ->
+    test "esbuild bundles @dashkite/vellum browser entrypoint as ESM", ->
       built = await esbuild.build
         entryPoints: [ path.join srcRoot, "index.js" ]
         bundle: true

@@ -1,17 +1,17 @@
 import * as Fn from "@dashkite/joy/function"
 import $ from "@dashkite/zest"
-import { 
-  shadowed, field, renderable, styleable, 
+import {
+  shadowed, field, renderable, styleable,
   reactive, eventful, observable
 } from "@dashkite/wayland"
-import { component, forms, icons } from "@dashkite/posh"
+import { component, forms, icons } from "@dashkite/verve"
 
 import css from "./css"
 import html from "./html"
 
 isCheckableInput = ( control ) ->
   ( control?.localName == "input" ) &&
-    ( control.type in [ "checkbox", "radio" ] )
+    ( control.type in [ "checkbox", "radio" ])
 
 isRadioInput = ( control ) ->
   ( control?.localName == "input" ) && ( control.type == "radio" )
@@ -20,60 +20,80 @@ selectHasOption = ( select, value ) ->
   ( Array.from select.options ).some ( option ) ->
     option.value == value
 
-resolveSlottedControls = ( shadow ) ->
-  slot = shadow.querySelector "slot[name='input']"
-  return [] unless slot?
-  assigned = slot.assignedElements flatten: true
+findSlottedControls = ( assigned ) ->
   directRadios = assigned.filter isRadioInput
   if directRadios.length > 1
-    return directRadios
-  for element from assigned
-    if element.matches "input, textarea, select"
-      return [ element ]
-    if ( "value" of element ) && ( "validity" of element )
-      return [ element ]
-    radios = Array.from ( element.querySelectorAll "input[type='radio']" )
-    if radios.length > 1
-      return radios
-    if ( nested = element.querySelector "input, textarea, select" )?
-      return [ nested ]
-  []
+    directRadios
+  else
+    found = null
+    for element from assigned
+      if element.matches "input, textarea, select"
+        found = [ element ]
+        break
+      if ( "value" of element ) && ( "validity" of element )
+        found = [ element ]
+        break
+      radios = Array.from ( element.querySelectorAll "input[type='radio']" )
+      if radios.length > 1
+        found = radios
+        break
+      if ( nested = element.querySelector "input, textarea, select" )?
+        found = [ nested ]
+        break
+    found ? []
+
+resolveSlottedControls = ( shadow ) ->
+  slot = shadow.querySelector "slot[name='input']"
+  if slot?
+    findSlottedControls ( slot.assignedElements flatten: true )
+  else
+    []
 
 sameControls = ( a, b ) ->
-  return false unless a.length == b.length
-  for control, index in a
-    return false unless control == b[ index ]
-  true
+  ( a.length == b.length ) &&
+    a.every ( control, index ) -> control == b[ index ]
 
-syncRadioGroupValue = ({ controls, currentValueAttr, valueAttrChanged, isNewControl }) ->
+syncRadioGroupValue = ({
+  controls, currentValueAttr, valueAttrChanged, isNewControl
+}) ->
   if valueAttrChanged
     for radio in controls
-      radio.checked = currentValueAttr? && ( radio.value == currentValueAttr )
-  else if isNewControl && currentValueAttr? && ( currentValueAttr.length > 0 )
-    unless controls.some ( radio ) -> radio.checked
+      radio.checked =
+        ( currentValueAttr? ) && ( radio.value == currentValueAttr )
+  else if isNewControl &&
+      ( currentValueAttr? ) &&
+      ( currentValueAttr.length > 0 )
+    if !( controls.some ( radio ) -> radio.checked )
       for radio in controls
         radio.checked = ( radio.value == currentValueAttr )
   return
 
-syncSingleSlottedValue = ({ control, currentValueAttr, valueAttrChanged, isNewControl }) ->
+syncSingleSlottedValue = ({
+  control, currentValueAttr, valueAttrChanged, isNewControl
+}) ->
   if valueAttrChanged
     if control.localName == "select"
-      if currentValueAttr? && ( selectHasOption control, currentValueAttr )
+      if ( currentValueAttr? ) &&
+          ( selectHasOption control, currentValueAttr )
         control.value = currentValueAttr
     else if isCheckableInput control
-      if currentValueAttr? then control.value = currentValueAttr else control.removeAttribute "value"
+      if currentValueAttr?
+        control.value = currentValueAttr
+      else
+        control.removeAttribute "value"
     else
       control.value = currentValueAttr ? ""
-    return
-  return unless isNewControl && currentValueAttr? && ( currentValueAttr.length > 0 )
-  if control.localName == "select"
-    if selectHasOption control, currentValueAttr
+  else if isNewControl &&
+      ( currentValueAttr? ) &&
+      ( currentValueAttr.length > 0 )
+    if control.localName == "select"
+      if selectHasOption control, currentValueAttr
+        control.value = currentValueAttr
+    else if isCheckableInput control
+      if !( control.hasAttribute "value" )
+        control.value = currentValueAttr
+    else if ( !control.value? ) || ( control.value == "" )
       control.value = currentValueAttr
-  else if isCheckableInput control
-    unless control.hasAttribute "value"
-      control.value = currentValueAttr
-  else if ( !control.value? ) || ( control.value == "" )
-    control.value = currentValueAttr
   return
 
 syncSlottedValue = ( options ) ->
@@ -93,10 +113,15 @@ syncInternalControl = ({
 }) ->
   if valueAttrChanged
     if isCheckableInput control
-      if currentValueAttr? then control.value = currentValueAttr else control.removeAttribute "value"
+      if currentValueAttr?
+        control.value = currentValueAttr
+      else
+        control.removeAttribute "value"
     else
       control.value = currentValueAttr ? ""
-  else if isNewControl && ( previousValueAttr == undefined ) && currentValueAttr?
+  else if isNewControl &&
+      ( previousValueAttr == undefined ) &&
+      ( currentValueAttr? )
     control.value = currentValueAttr
   control.disabled = currentDisabledAttr
   return
@@ -109,7 +134,7 @@ resetInternalControl = ( dom, internal ) ->
       internal.removeAttribute "value"
     internal.checked = dom.hasAttribute "checked"
   else
-    internal.value = dom.getAttribute( "value" ) ? ""
+    internal.value = ( dom.getAttribute "value" ) ? ""
   return
 
 syncRadioGroupHost = ({ dom, controls, fieldsetDisabled }) ->
@@ -120,16 +145,18 @@ syncRadioGroupHost = ({ dom, controls, fieldsetDisabled }) ->
       dom.setValidity checked.validity, checked.validationMessage, checked
     else
       dom.setValidity {}
-    return
-  first = controls[ 0 ]
-  needsValue = ( dom.hasAttribute "required" ) || ( controls.some ( radio ) -> radio.required )
-  enabled = !( fieldsetDisabled || dom.hasAttribute "disabled" ) &&
-    ( controls.some ( radio ) -> !radio.disabled )
-  if needsValue && enabled
-    message = first?.validationMessage || "Please select one of these options."
-    dom.setValidity { valueMissing: true }, message, first
   else
-    dom.setValidity {}
+    first = controls[ 0 ]
+    needsValue = ( dom.hasAttribute "required" ) ||
+      ( controls.some ( radio ) -> radio.required )
+    enabled = !( fieldsetDisabled || dom.hasAttribute "disabled" ) &&
+      ( controls.some ( radio ) -> !radio.disabled )
+    if needsValue && enabled
+      message = first?.validationMessage ||
+        "Please select one of these options."
+      dom.setValidity { valueMissing: true }, message, first
+    else
+      dom.setValidity {}
   return
 
 syncBooleanAttr = ({ control, name, current, previous, isNewControl }) ->
@@ -142,7 +169,7 @@ syncBooleanAttr = ({ control, name, current, previous, isNewControl }) ->
   return
 
 class extends do Fn.pipe [
-    shadowed, field, renderable, styleable, 
+    shadowed, field, renderable, styleable,
     reactive, eventful, observable
   ]
 
@@ -171,14 +198,14 @@ class extends do Fn.pipe [
     icons, css
   ]
 
-  @observe.attributes [ 
+  @observe.attributes [
     "name", "type", "value", "input"
     "required", "disabled"
     "label", "hint", "error"
     "pattern", "placeholder"
   ]
 
-  @listen "slotchange"
+  ( @listen "slotchange" )
     .send "slotchange"
 
   @reactor ( reactor ) ->
@@ -194,51 +221,58 @@ class extends do Fn.pipe [
     syncHostFromControls = ( controls, isRadioGroup ) =>
       if controls.length == 0
         @dom.setValidity {}
-        return
-      if isRadioGroup
+      else if isRadioGroup
         syncRadioGroupHost { dom: @dom, controls, fieldsetDisabled }
-        return
-
-      control = controls[ 0 ]
-      @dom.value =
-        if isCheckableInput control
-          if control.checked then control.value else null
-        else
-          control.value
-      if control.validity?
-        @dom.setValidity control.validity, control.validationMessage, control
       else
-        @dom.setValidity {}
+        control = controls[ 0 ]
+        @dom.value =
+          if isCheckableInput control
+            if control.checked then control.value else null
+          else
+            control.value
+        if control.validity?
+          @dom.setValidity control.validity, control.validationMessage, control
+        else
+          @dom.setValidity {}
       return
 
     bindControls = ( controls, isRadioGroup ) =>
-      return if sameControls controls, boundControls
-      controlAbort?.abort()
-      controlAbort = null
-      boundControls = controls.slice()
-      return if controls.length == 0
-      controlAbort = new AbortController
-      { signal } = controlAbort
-      for control in controls
-        control.addEventListener "input", ( =>
-          syncHostFromControls controls, isRadioGroup
-        ), { signal }
-        control.addEventListener "change", ( ( event ) =>
-          event.stopPropagation()
-          syncHostFromControls controls, isRadioGroup
-          @dispatch "change", detail: @dom
-        ), { signal }
+      if !( sameControls controls, boundControls )
+        controlAbort?.abort()
+        controlAbort = null
+        boundControls = controls.slice()
+        if controls.length > 0
+          controlAbort = new AbortController
+          { signal } = controlAbort
+          for control in controls
+            control.addEventListener "input", ( ->
+              syncHostFromControls controls, isRadioGroup
+            ), { signal }
+            control.addEventListener "change", (( event ) =>
+              event.stopPropagation()
+              syncHostFromControls controls, isRadioGroup
+              @dispatch "change", detail: @dom
+            ), { signal }
       return
 
-    syncControlAttributes = ({ controls, isSlotted, isRadioGroup, isNewControl }) =>
+    syncControlAttributes = ({
+      controls, isSlotted, isRadioGroup, isNewControl
+    }) =>
       currentValueAttr = @dom.getAttribute "value"
       currentRequiredAttr = @dom.hasAttribute "required"
-      currentDisabledAttr = fieldsetDisabled || ( @dom.hasAttribute "disabled" )
+      currentDisabledAttr = fieldsetDisabled ||
+        ( @dom.hasAttribute "disabled" )
       valueAttrChanged = ( previousValueAttr != undefined ) &&
         ( currentValueAttr != previousValueAttr )
 
       if isSlotted
-        syncSlottedValue { controls, isRadioGroup, currentValueAttr, valueAttrChanged, isNewControl }
+        syncSlottedValue {
+          controls
+          isRadioGroup
+          currentValueAttr
+          valueAttrChanged
+          isNewControl
+        }
         for control in controls
           syncBooleanAttr
             control: control
@@ -267,26 +301,28 @@ class extends do Fn.pipe [
       return
 
     observeLightDom = =>
-      return if childObserver?
-      childObserver = new MutationObserver ( mutations ) =>
-        relevant = mutations.some ( mutation ) =>
-          ( ( mutation.type == "childList" ) &&
-            ( ( mutation.target == @dom ) ||
-              ( mutation.target.closest?( "[slot]" )?.parentNode == @dom ) ) ) ||
-            ( ( mutation.type == "attributes" ) && ( mutation.target.parentNode == @dom ) )
-        if relevant
-          @channel.send name: "modify"
-        return
-      childObserver.observe @dom,
-        childList: true
-        subtree: true
-        attributes: true
-        attributeFilter: [ "slot" ]
+      if !childObserver?
+        childObserver = new MutationObserver ( mutations ) =>
+          relevant = mutations.some ( mutation ) =>
+            isChildList = ( mutation.type == "childList" ) &&
+              (( mutation.target == @dom ) ||
+                (( mutation.target.closest? "[slot]" )?.parentNode == @dom ))
+            isSlotAttr = ( mutation.type == "attributes" ) &&
+              ( mutation.target.parentNode == @dom )
+            isChildList || isSlotAttr
+          if relevant
+            @channel.send name: "modify"
+          return
+        childObserver.observe @dom,
+          childList: true
+          subtree: true
+          attributes: true
+          attributeFilter: [ "slot" ]
       return
 
     syncActiveControls = =>
       host = $ @dom
-      effectiveDisabled = fieldsetDisabled || host.attributes.disabled?
+      effectiveDisabled = fieldsetDisabled || ( host.attributes.disabled? )
       @render html {
         host.attributes...
         host.slots...
@@ -295,12 +331,24 @@ class extends do Fn.pipe [
       slottedControls = resolveSlottedControls @shadow
       isSlotted = slottedControls.length > 0
       internal = if isSlotted then null else @shadow.querySelector "input"
-      activeControls = if isSlotted then slottedControls else if internal? then [ internal ] else []
-      isRadioGroup = isSlotted && ( activeControls.length > 1 ) &&
+      activeControls =
+        if isSlotted
+          slottedControls
+        else if internal?
+          [ internal ]
+        else
+          []
+      isRadioGroup = isSlotted &&
+        ( activeControls.length > 1 ) &&
         ( activeControls.every isRadioInput )
       isNewControl = !( sameControls activeControls, boundControls )
       if activeControls.length > 0
-        syncControlAttributes { controls: activeControls, isSlotted, isRadioGroup, isNewControl }
+        syncControlAttributes {
+          controls: activeControls
+          isSlotted
+          isRadioGroup
+          isNewControl
+        }
         bindControls activeControls, isRadioGroup
         syncHostFromControls activeControls, isRadioGroup
       else

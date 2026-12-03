@@ -68,14 +68,14 @@ events = ( base ) ->
 
     @input()
       .intercept()
-      .apply ( event ) -> 
+      .apply ( event ) ->
         @dom.value = event.target.value
 
     @focusin()
       .apply ( _event ) ->
         if ( Options.list @ ).elements.length > 0
           @dom.dataset.state = "open"
-    
+
     @focusout()
       .matches "input"
       .intercept()

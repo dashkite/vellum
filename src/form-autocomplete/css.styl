@@ -10,26 +10,28 @@ main
 
 input
   display inline-block
-  border-radius 0.5rem
-  border 1px solid var(--accent)
+  border-radius var(--radius-control, 0.25rem)
+  border var(--border-width, 1px) solid var(--accent)
   &:invalid
-    border 1px solid var(--warning)
+    border var(--border-width, 1px) solid var(--warning)
   color var(--foreground)    
   background-color var(--background)
   padding 0.75rem 0.75rem 0.5rem
   &:focus
     outline none
     // background var(--form-focus-color)
-    border 1px solid var(--accent)
+    border var(--border-width, 1px) solid var(--accent)
 
   // hack to override chrome's default autofill
   // which can't otherwise be overriden (wtf)
   // https://issues.chromium.org/issues/40408794#comment77
   &:autofill
-    background-color var(--accent)
-    box-shadow 0 0 0 1.5rem var(--accent) inset
+    background-color var(--background)
+    color var(--foreground)
+    -webkit-text-fill-color var(--foreground, currentColor)
+    box-shadow 0 0 0 1.5rem var(--background) inset
 
-  font-family var(--monospace-font)
+  font-family var(--copy-font, inherit)
 
 :host([data-state="closed"]) [part="options"]
   display none
@@ -40,8 +42,8 @@ input
   gap 0.5rem
   margin 0
   padding 0.5rem
-  border-radius 0.5rem
-  border 1px solid var(--accent)
+  border-radius var(--radius-surface, 0.5rem)
+  border var(--border-width, 1px) solid var(--accent)
   background var(--background)
   width 100%
   max-block-size 16rem
@@ -55,4 +57,4 @@ slot[name='option']::slotted(*)
 
 slot[name='option']::slotted(.selected)
     --foreground var(--highlight)
-    border 1px solid var(--highlight)
+    border var(--border-width, 1px) solid var(--highlight)

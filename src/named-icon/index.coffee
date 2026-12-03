@@ -1,11 +1,11 @@
 import * as Fn from "@dashkite/joy/function"
 import HTML from "@dashkite/domo"
 import { shadowed, renderable, styleable } from "@dashkite/wayland"
-import { component, icons } from "@dashkite/posh"
+import { component, icons } from "@dashkite/verve"
 import Registry from "@dashkite/registry"
 
 class extends do Fn.pipe [
-    shadowed, renderable, styleable 
+    shadowed, renderable, styleable
   ]
 
   @sheets [
@@ -23,5 +23,3 @@ class extends do Fn.pipe [
     @render HTML.i class: "ri-#{ icon }"
 
   @tag "named-icon"
-
-  

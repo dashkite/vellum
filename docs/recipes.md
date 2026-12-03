@@ -4,7 +4,7 @@ This guide illustrates common integration patterns for `@dashkite/vellum` compon
 
 ## Slotting Textareas and Selects Inside `<form-field>`
 
-When a form needs a multi-line prose editor or a `<select>` dropdown instead of a single-line `<input>`, slot the Light-DOM control directly into `<form-field>`. Vellum routes `FormData` submission, `ElementInternals` constraint validation, and `change` events through the slotted control while keeping Posh's label, grid span, and error chrome intact.
+When a form needs a multi-line prose editor or a `<select>` dropdown instead of a single-line `<input>`, slot the Light-DOM control directly into `<form-field>`. Vellum routes `FormData` submission, `ElementInternals` constraint validation, and `change` events through the slotted control while keeping Verve's label, grid span, and error chrome intact.
 
 ```coffeescript
 import HTML from "@dashkite/domo"

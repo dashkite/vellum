@@ -12,8 +12,11 @@ icons =
   error: "error-warning-line"
 
 Registry.set "messages",
-  has: ( path ) -> ( Array.isArray path ) && ( path[ 0 ] == "icons" ) && ( icons[ path[ 1 ] ]? )
-  get: ( path ) -> icons[ path[ 1 ] ]
+  has: ( path ) ->
+    ( Array.isArray path ) &&
+      ( path[ 0 ] == "icons" ) &&
+      ( icons[ path[ 1 ]]? )
+  get: ( path ) -> icons[ path[ 1 ]]
 
 inbox = Topic.make()
 Registry.set "message bar inbox", inbox

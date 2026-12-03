@@ -11,18 +11,27 @@ icons =
   error: "error-warning-line"
 
 Registry.set "messages",
-  has: ( path ) -> ( Array.isArray path ) && ( path[ 0 ] == "icons" ) && ( icons[ path[ 1 ] ]? )
-  get: ( path ) -> icons[ path[ 1 ] ]
+  has: ( path ) ->
+    ( Array.isArray path ) &&
+      ( path[ 0 ] == "icons" ) &&
+      ( icons[ path[ 1 ]]? )
+  get: ( path ) -> icons[ path[ 1 ]]
 
 inbox = Topic.make()
 Registry.set "message bar inbox", inbox
 
+eq = ( actual, expected, label ) ->
+  assert ( actual == expected ),
+    "#{ label }: expected #{ JSON.stringify expected }, " +
+    "got #{ JSON.stringify actual }"
+
 do ->
   try
     results = await test "Vellum DOM-before-define", ->
-      assert.equal window.__beforeDefineSnapshot?.formFieldDefined, false
-      assert.equal window.__beforeDefineSnapshot?.namedIconDefined, false
-      assert.equal window.__beforeDefineSnapshot?.hasShadowBefore, false
+      snap = window.__beforeDefineSnapshot
+      eq snap?.formFieldDefined, false, "formFieldDefined"
+      eq snap?.namedIconDefined, false, "namedIconDefined"
+      eq snap?.hasShadowBefore, false, "hasShadowBefore"
 
       await sleep 60
 
@@ -47,29 +56,30 @@ do ->
 
       assert ( preTextarea.shadowRoot.querySelector "slot[name='input']" )?
       assert ( preTextarea.shadowRoot.querySelector "#hint" )?
-      assert ( preTextarea.shadowRoot.querySelector "button[popovertarget='hint']" )?
-      assert.equal preTextarea.value, "Initial"
-      assert.equal preTextarea.checkValidity(), true
+      hintBtnSel = "button[popovertarget='hint']"
+      assert ( preTextarea.shadowRoot.querySelector hintBtnSel )?
+      eq preTextarea.value, "Initial", "preTextarea.value"
+      eq preTextarea.checkValidity(), true, "preTextarea.checkValidity"
 
       assert ( preNoAttr.shadowRoot.querySelector "slot[name='input']" )?
-      assert.equal preNoAttr.value, "NoInputAttr"
+      eq preNoAttr.value, "NoInputAttr", "preNoAttr.value"
 
-      assert.equal preSelect.value, "editor"
-      assert.equal preSelect.checkValidity(), true
+      eq preSelect.value, "editor", "preSelect.value"
+      eq preSelect.checkValidity(), true, "preSelect.checkValidity"
 
       assert ( preInternal.shadowRoot.querySelector "input" )?
-      assert.equal preInternal.value, "ada@example.org"
-      assert.equal preInternal.checkValidity(), true
+      eq preInternal.value, "ada@example.org", "preInternal.value"
+      eq preInternal.checkValidity(), true, "preInternal.checkValidity"
 
       data = new FormData form
-      assert.equal ( data.get "body" ), "Initial"
-      assert.equal ( data.get "plain" ), "NoInputAttr"
-      assert.equal ( data.get "role" ), "editor"
-      assert.equal ( data.get "email" ), "ada@example.org"
-      assert.equal ( data.get "author" ), "Ada"
+      eq ( data.get "body" ), "Initial", "FormData.body"
+      eq ( data.get "plain" ), "NoInputAttr", "FormData.plain"
+      eq ( data.get "role" ), "editor", "FormData.role"
+      eq ( data.get "email" ), "ada@example.org", "FormData.email"
+      eq ( data.get "author" ), "Ada", "FormData.author"
 
       assert ( preAuto.shadowRoot.querySelector "input" )?
-      assert.equal preAuto.value, "Ada"
+      eq preAuto.value, "Ada", "preAuto.value"
 
       assert ( preIcon.shadowRoot.querySelector "i.ri-information-line" )?,
         "pre-connected named-icon renders ri-information-line"
@@ -82,10 +92,17 @@ do ->
 
       inbox.publish name: "success", message: "Upgraded"
       inbox.publish name: "local"
-      await sleep 80
-      assert.equal ( preMessageBar.shadowRoot.querySelector ".container.success" )?.textContent,
-        "Upgraded"
-      assert ( preStatusIndicator.shadowRoot.querySelector "i.ri-database-2-line" )?,
+      deadline = Date.now() + 1000
+      while Date.now() < deadline
+        msgNode = preMessageBar.shadowRoot.querySelector ".container.success"
+        indNode =
+          preStatusIndicator.shadowRoot.querySelector "i.ri-database-2-line"
+        break if ( msgNode? ) && ( indNode? )
+        await sleep 20
+      msgEl = preMessageBar.shadowRoot.querySelector ".container.success"
+      eq msgEl?.textContent, "Upgraded", "message-bar .container.success"
+      indSel = "i.ri-database-2-line"
+      assert ( preStatusIndicator.shadowRoot.querySelector indSel )?,
         "pre-connected status-indicator updates on inbox message"
 
     window.__beforeDefineTest = results

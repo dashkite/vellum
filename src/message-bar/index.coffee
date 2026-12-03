@@ -5,7 +5,7 @@ import {
   styleable, reactive
   eventful
 } from "@dashkite/wayland"
-import { component, icons, compact } from "@dashkite/posh"
+import { component, icons, compact } from "@dashkite/verve"
 
 import EventReactor from "@dashkite/reactive/event-reactor"
 
@@ -13,6 +13,13 @@ import html from "./html"
 import css from "./css"
 
 types = [ "success", "failure", "warning", "info" ]
+
+nextAnimationFrame = ->
+  new Promise ( resolve ) ->
+    timer = setTimeout resolve, 50
+    requestAnimationFrame ->
+      clearTimeout timer
+      resolve()
 
 class extends do Fn.pipe [
     shadowed, renderable
@@ -27,7 +34,7 @@ class extends do Fn.pipe [
     css
   ]
 
-  @listen "animationend"
+  ( @listen "animationend" )
     .matches ".container"
     .send "next"
 
@@ -42,11 +49,14 @@ class extends do Fn.pipe [
       .forward "*"
       .when "connect, next", ->
         @render html()
-        requestAnimationFrame =>
-          requestAnimationFrame =>
-            loop
-              message = await channel.receive()
-              break if message.name in types
-            @render html message
+        do =>
+          await nextAnimationFrame()
+          await nextAnimationFrame()
+          loop
+            message = await channel.receive()
+            break if message.name in types
+          @render html message
+          return
+        return
 
   @tag "message-bar"

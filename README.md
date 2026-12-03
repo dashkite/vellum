@@ -4,7 +4,7 @@
 
 [![Hippocratic License HL3-CORE](https://img.shields.io/static/v1?label=Hippocratic%20License&message=HL3-CORE&labelColor=5e2751&color=bc8c3d)](https://firstdonoharm.dev/version/3/0/core.html)
 
-Vellum provides a focused collection of browser-native Web Components built on Wayland, Zest, and Posh. Rather than bundling rigid markup and theme overrides inside closed shadow trees, Vellum adopts delegated design: standard HTML interfaces (`ElementInternals`, `<slot>`, and the Popover API) supply form participation and interaction semantics while `@dashkite/posh` and Light-DOM projection handle visual presentation.
+Vellum provides a focused collection of browser-native Web Components built on Wayland, Zest, and Verve. Rather than bundling rigid markup and theme overrides inside closed shadow trees, Vellum adopts delegated design: standard HTML interfaces (`ElementInternals`, `<slot>`, and the Popover API) supply form participation and interaction semantics while `@dashkite/verve` and Light-DOM projection handle visual presentation.
 
 ## Features
 
@@ -13,7 +13,7 @@ Vellum provides a focused collection of browser-native Web Components built on W
 - **Popover API field hints**: Renders `<div id="hint" popover="hint">` alongside `<button type="button" popovertarget="hint">` and `<named-icon name="information">`, automatically falling back to `popover="auto"` when `"hint"` is unsupported.
 - **Autocomplete input (`<form-autocomplete>`)**: Provides keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`), search dispatch, and customizable `<slot name="option">` suggestion lists.
 - **Status and icon primitives**: Includes `<named-icon>` (backed by `@dashkite/registry`), `<message-bar>`, `<status-indicator>`, and `<status-bar>` for application telemetry and HX feedback.
-- **Delegated Posh stylesheets**: Adopts constructable stylesheets from `@dashkite/posh` (`component`, `forms`, `compact`, `icons`) while preserving Light-DOM styling hooks and CSS Grid column spans.
+- **Delegated Verve stylesheets**: Adopts constructable stylesheets from `@dashkite/verve` (`component`, `forms`, `compact`, `icons`) while preserving Light-DOM styling hooks and CSS Grid column spans.
 
 ## Installation
 

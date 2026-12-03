@@ -39,7 +39,7 @@ Options =
     # input.value = handle.dom.value
     # handle.dispatch "input", handle.dom.value
     handle.dispatch "input", input.value
-  
+
   change: ( selected, handle ) ->
     handle.dom.dataset.state = "closed"
     Options.set selected, handle

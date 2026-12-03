@@ -28,7 +28,7 @@ internalInputTests = ->
 
     assert ( field.shadowRoot? ), "form-field has shadowRoot"
     assert ( field.shadowRoot.adoptedStyleSheets.length > 0 ),
-      "form-field adopts Posh/component stylesheets"
+      "form-field adopts Verve/component stylesheets"
 
     label = field.shadowRoot.querySelector "label"
     input = field.shadowRoot.querySelector "input"
@@ -52,7 +52,7 @@ internalInputTests = ->
 
     assert.equal field.value, "ada@example.org"
     assert.equal field.checkValidity(), true
-    assert.equal ( ( new FormData form ).get "email" ), "ada@example.org"
+    assert.equal (( new FormData form ).get "email" ), "ada@example.org"
 
     changed = []
     field.addEventListener "change", ( event ) ->
@@ -65,7 +65,8 @@ internalInputTests = ->
     field.setAttribute "error", "Invalid email"
     await sleep 30
     errorBox = field.shadowRoot.querySelector "#error.error"
-    assert ( errorBox? ), "form-field renders error admonition with #error.error"
+    assert ( errorBox? ),
+      "form-field renders error admonition with #error.error"
     assert.equal errorBox.textContent, "Invalid email"
     assert.equal input.value, "ada@example.org"
     assert.equal field.value, "ada@example.org"
@@ -83,9 +84,18 @@ internalInputTests = ->
     form.remove()
 
 slottedTextareaTests = ->
-  test "slotted textarea syncs FormData, ElementInternals, change events, and prose grid span", ->
+  label =
+    "slotted textarea syncs FormData, ElementInternals, change, & grid span"
+  test label, ->
     { form, field } = await mountInForm """
-      <form-field name="body" type="prose" label="Body" input required value="Initial">
+      <form-field
+        name="body"
+        type="prose"
+        label="Body"
+        input
+        required
+        value="Initial"
+      >
         <textarea slot="input" class="long"></textarea>
       </form-field>
     """
@@ -109,7 +119,7 @@ slottedTextareaTests = ->
     assert.equal field.value, ""
     assert.equal field.checkValidity(), false
     assert.equal field.validity.valueMissing, true
-    assert.equal ( ( new FormData form ).get "body" ), ""
+    assert.equal (( new FormData form ).get "body" ), ""
 
     formChanges = []
     form.addEventListener "change", ( event ) ->
@@ -121,13 +131,14 @@ slottedTextareaTests = ->
 
     assert.equal field.value, "Updated prose"
     assert.equal field.checkValidity(), true
-    assert.equal ( ( new FormData form ).get "body" ), "Updated prose"
+    assert.equal (( new FormData form ).get "body" ), "Updated prose"
     assert.equal formChanges.length, 1
     assert.equal formChanges[ 0 ]?.detail, field
 
     field.setAttribute "error", "Needs revision"
     await sleep 30
-    assert.equal ( field.shadowRoot.querySelector "#error" )?.textContent, "Needs revision"
+    errEl = field.shadowRoot.querySelector "#error"
+    assert.equal errEl?.textContent, "Needs revision"
     assert.equal textarea.value, "Updated prose"
     assert.equal field.value, "Updated prose"
 
@@ -155,7 +166,9 @@ slottedTextareaTests = ->
     grid.remove()
 
 slottedSelectTests = ->
-  test "slotted select syncs default option, FormData, validity, and change events", ->
+  label =
+    "slotted select syncs default option, FormData, validity, & change"
+  test label, ->
     { form, field } = await mountInForm """
       <form-field name="status" label="Status" required input>
         <select slot="input">
@@ -168,7 +181,7 @@ slottedSelectTests = ->
 
     select = field.querySelector "select"
     assert.equal field.value, "draft"
-    assert.equal ( ( new FormData form ).get "status" ), "draft"
+    assert.equal (( new FormData form ).get "status" ), "draft"
     assert.equal field.checkValidity(), true
 
     changes = []
@@ -179,7 +192,7 @@ slottedSelectTests = ->
     await sleep 20
 
     assert.equal field.value, "published"
-    assert.equal ( ( new FormData form ).get "status" ), "published"
+    assert.equal (( new FormData form ).get "status" ), "published"
     assert.equal field.checkValidity(), true
     assert.equal changes.length, 1
     assert.equal changes[ 0 ]?.detail, field
@@ -194,7 +207,9 @@ slottedSelectTests = ->
     form.remove()
 
 upgradeOrderAndCleanupTests = ->
-  test "upgrade-order independence, dynamic input attribute toggle, and listener cleanup", ->
+  label =
+    "upgrade-order independence, dynamic input toggle, & listener cleanup"
+  test label, ->
     # 1. Pre-populated Light DOM before attaching to document.body
     wrapper = document.createElement "div"
     wrapper.innerHTML = """
@@ -208,12 +223,14 @@ upgradeOrderAndCleanupTests = ->
     preField = wrapper.querySelector "form-field"
     assert.equal preField.value, "Pre-populated"
     assert.equal preField.checkValidity(), true
-    assert ( preField.shadowRoot.querySelector "#hint" )?, "pre-populated hint renders"
-    assert ( preField.shadowRoot.querySelector "button[popovertarget='hint']" )?,
+    assert ( preField.shadowRoot.querySelector "#hint" )?,
+      "pre-populated hint renders"
+    hintBtn = preField.shadowRoot.querySelector "button[popovertarget='hint']"
+    assert ( hintBtn? ),
       "pre-populated hint button renders"
     wrapper.remove()
 
-    # 2. Empty connect followed by late appendChild (slotchange + MutationObserver)
+    # 2. Empty connect followed by late appendChild (slotchange + observer)
     late = document.createElement "form-field"
     late.setAttribute "name", "late"
     late.setAttribute "label", "Late"
@@ -232,7 +249,8 @@ upgradeOrderAndCleanupTests = ->
     late.appendChild lateHint
     await sleep 40
 
-    assert ( late.shadowRoot.querySelector "#hint" )?, "late hint projects via slotchange"
+    assert ( late.shadowRoot.querySelector "#hint" )?,
+      "late hint projects via slotchange"
     assert ( late.shadowRoot.querySelector "button[popovertarget='hint']" )?,
       "late hint button renders"
     assert.equal late.checkValidity(), false
@@ -246,7 +264,8 @@ upgradeOrderAndCleanupTests = ->
     dyn.setAttribute "value", "alpha"
     document.body.appendChild dyn
     await sleep 40
-    assert ( dyn.shadowRoot.querySelector "input" )?, "starts with internal input"
+    assert ( dyn.shadowRoot.querySelector "input" )?,
+      "starts with internal input"
     assert.equal dyn.value, "alpha"
 
     dynSelect = document.createElement "select"
@@ -258,7 +277,8 @@ upgradeOrderAndCleanupTests = ->
     dyn.setAttribute "input", ""
     dyn.appendChild dynSelect
     await sleep 40
-    assert !( dyn.shadowRoot.querySelector "input" )?, "switches to slotted select"
+    assert !( dyn.shadowRoot.querySelector "input" )?,
+      "switches to slotted select"
     assert ( dyn.shadowRoot.querySelector "slot[name='input']" )?
     assert.equal dyn.value, "alpha"
 
@@ -328,7 +348,7 @@ popoverHintTests = ->
     icon = button?.querySelector "named-icon[name='information']"
 
     assert ( hint? ), "renders #hint popover"
-    assert ( ( hint.getAttribute "popover" ) in [ "hint", "auto" ] ),
+    assert (( hint.getAttribute "popover" ) in [ "hint", "auto" ]),
       "hint popover uses hint or auto fallback"
     assert ( button? ), "renders popover trigger button"
     assert.equal ( button.getAttribute "aria-label" ), "Hint"
@@ -357,11 +377,19 @@ popoverHintTests = ->
     form.remove()
 
 formResetAndFieldsetDisabledTests = ->
-  test "form.reset() and fieldset disabled synchronize ElementInternals and controls", ->
+  label =
+    "form.reset() and fieldset disabled sync ElementInternals & controls"
+  test label, ->
     form = document.createElement "form"
     form.innerHTML = """
       <fieldset id="fs">
-        <form-field id="r-internal" name="email" label="Email" value="init@example.org" required></form-field>
+        <form-field
+          id="r-internal"
+          name="email"
+          label="Email"
+          value="init@example.org"
+          required
+        ></form-field>
         <form-field id="r-internal-empty" name="note" label="Note"></form-field>
         <form-field id="r-textarea" name="body" label="Body" input required>
           <textarea slot="input">DefSlot</textarea>
@@ -372,14 +400,24 @@ formResetAndFieldsetDisabledTests = ->
             <option value="published">Published</option>
           </select>
         </form-field>
-        <form-field id="r-locked" name="locked" label="Locked" value="keep" disabled></form-field>
+        <form-field
+          id="r-locked"
+          name="locked"
+          label="Locked"
+          value="keep"
+          disabled
+        ></form-field>
       </fieldset>
     """
     document.body.appendChild form
     await sleep 40
 
+    ids = [
+      "#fs", "#r-internal", "#r-internal-empty",
+      "#r-textarea", "#r-select", "#r-locked"
+    ]
     [ fs, rInt, rEmpty, rTa, rSel, rLocked ] =
-      for id in [ "#fs", "#r-internal", "#r-internal-empty", "#r-textarea", "#r-select", "#r-locked" ]
+      for id in ids
         form.querySelector id
     intInput = rInt.shadowRoot.querySelector "input"
     emptyInput = rEmpty.shadowRoot.querySelector "input"
@@ -402,17 +440,22 @@ formResetAndFieldsetDisabledTests = ->
     await sleep 40
 
     data = new FormData form
-    assert.deepEqual [ intInput.value, rInt.value, ( data.get "email" ) ],
+    assert.deepEqual [ intInput.value, rInt.value, ( data.get "email" )],
       [ "init@example.org", "init@example.org", "init@example.org" ]
     assert.deepEqual [ emptyInput.value, rEmpty.value ], [ "", "" ]
-    assert.deepEqual [ slottedTa.value, rTa.value, ( data.get "body" ), rTa.checkValidity() ],
-      [ "DefSlot", "DefSlot", "DefSlot", true ]
-    assert.deepEqual [ slottedSel.value, rSel.value, ( data.get "status" ) ],
+    actualTa = [
+      slottedTa.value
+      rTa.value
+      data.get "body"
+      rTa.checkValidity()
+    ]
+    assert.deepEqual actualTa, [ "DefSlot", "DefSlot", "DefSlot", true ]
+    assert.deepEqual [ slottedSel.value, rSel.value, ( data.get "status" )],
       [ "draft", "draft", "draft" ]
 
     fs.disabled = true
     await sleep 40
-    for [ host, ctrl ] in [ [ rInt, intInput ], [ rTa, slottedTa ] ]
+    for [ host, ctrl ] in [[ rInt, intInput ], [ rTa, slottedTa ]]
       assert.equal ( host.matches ":disabled" ), true
       assert.equal ( host.hasAttribute "disabled" ), false
       assert.equal ctrl.disabled, true
@@ -420,7 +463,7 @@ formResetAndFieldsetDisabledTests = ->
 
     fs.disabled = false
     await sleep 40
-    for [ host, ctrl ] in [ [ rInt, intInput ], [ rTa, slottedTa ] ]
+    for [ host, ctrl ] in [[ rInt, intInput ], [ rTa, slottedTa ]]
       assert.equal ( host.matches ":disabled" ), false
       assert.equal ( host.hasAttribute "disabled" ), false
       assert.equal ctrl.disabled, false
@@ -429,23 +472,27 @@ formResetAndFieldsetDisabledTests = ->
     form.remove()
 
 wrappedSlotMutationTests = ->
-  test "wrapped [slot='input'] supports late child mount and child replacement", ->
+  label =
+    "wrapped [slot='input'] supports late child mount & replacement"
+  test label, ->
     { form, field } = await mountInForm """
-      <form-field name="wrapped" label="Wrapped" input><div slot="input"></div></form-field>
+      <form-field name="wrapped" label="Wrapped" input>
+        <div slot="input"></div>
+      </form-field>
     """
     wrapper = field.querySelector "[slot='input']"
     lateTa = document.createElement "textarea"
     lateTa.value = "LateInner"
     wrapper.appendChild lateTa
     await sleep 40
-    assert.deepEqual [ field.value, ( ( new FormData form ).get "wrapped" ) ],
+    assert.deepEqual [ field.value, (( new FormData form ).get "wrapped" )],
       [ "LateInner", "LateInner" ]
 
     swappedTa = document.createElement "textarea"
     swappedTa.value = "SwappedInner"
     lateTa.replaceWith swappedTa
     await sleep 40
-    assert.deepEqual [ field.value, ( ( new FormData form ).get "wrapped" ) ],
+    assert.deepEqual [ field.value, (( new FormData form ).get "wrapped" )],
       [ "SwappedInner", "SwappedInner" ]
 
     lateTa.value = "Stale"
@@ -455,63 +502,103 @@ wrappedSlotMutationTests = ->
     form.remove()
 
 checkboxAndRadioGroupTests = ->
-  test "slotted checkbox value removal preserves 'on' and wrapped multi-radio groups sync", ->
+  label =
+    "slotted checkbox removal preserves 'on' and radio groups sync"
+  test label, ->
     { form, field: cbField } = await mountInForm """
       <form-field name="agree" label="Agree" input required>
         <input slot="input" type="checkbox" checked>
       </form-field>
     """
     cb = cbField.querySelector "input[type='checkbox']"
-    assert.deepEqual [ cbField.value, ( ( new FormData form ).get "agree" ), cbField.checkValidity() ],
-      [ "on", "on", true ]
+    actualCb = [
+      cbField.value
+      ( new FormData form ).get "agree"
+      cbField.checkValidity()
+    ]
+    assert.deepEqual actualCb, [ "on", "on", true ]
 
     cbField.setAttribute "value", "custom"
     await sleep 30
-    assert.deepEqual [ cb.value, cbField.value, ( ( new FormData form ).get "agree" ) ],
-      [ "custom", "custom", "custom" ]
+    actualCustom = [
+      cb.value
+      cbField.value
+      ( new FormData form ).get "agree"
+    ]
+    assert.deepEqual actualCustom, [ "custom", "custom", "custom" ]
 
     cbField.removeAttribute "value"
     await sleep 30
-    assert.deepEqual [ ( cb.hasAttribute "value" ), cb.value, cbField.value, ( ( new FormData form ).get "agree" ) ],
-      [ false, "on", "on", "on" ]
+    actualRemoved = [
+      cb.hasAttribute "value"
+      cb.value
+      cbField.value
+      ( new FormData form ).get "agree"
+    ]
+    assert.deepEqual actualRemoved, [ false, "on", "on", "on" ]
 
     cb.checked = false
     emit cb, "change"
     await sleep 20
-    assert.deepEqual [ cbField.value, ( ( new FormData form ).get "agree" ), cbField.checkValidity(), cbField.validity.valueMissing ],
-      [ null, null, false, true ]
+    actualUnchecked = [
+      cbField.value
+      ( new FormData form ).get "agree"
+      cbField.checkValidity()
+      cbField.validity.valueMissing
+    ]
+    assert.deepEqual actualUnchecked, [ null, null, false, true ]
     form.remove()
 
     { form: rForm, field: rField } = await mountInForm """
       <form-field name="tier" label="Tier" required input>
         <div slot="input">
-          <label><input type="radio" name="tier-choice" value="free"> Free</label>
+          <label>
+            <input type="radio" name="tier-choice" value="free"> Free
+          </label>
           <label><input type="radio" name="tier-choice" value="pro"> Pro</label>
-          <label><input type="radio" name="tier-choice" value="team"> Team</label>
+          <label>
+            <input type="radio" name="tier-choice" value="team"> Team
+          </label>
         </div>
       </form-field>
     """
     radios = Array.from ( rForm.querySelectorAll "input[type='radio']" )
-    assert.deepEqual [ rField.value, ( ( new FormData rForm ).get "tier" ), rField.checkValidity(), rField.validity.valueMissing ],
-      [ null, null, false, true ]
+    actualRadios = [
+      rField.value
+      ( new FormData rForm ).get "tier"
+      rField.checkValidity()
+      rField.validity.valueMissing
+    ]
+    assert.deepEqual actualRadios, [ null, null, false, true ]
 
     changes = []
     rField.addEventListener "change", ( event ) -> changes.push event.detail
     radios[ 1 ].checked = true
     emit radios[ 1 ], "change"
     await sleep 20
-    assert.deepEqual [ rField.value, ( ( new FormData rForm ).get "tier" ), rField.checkValidity(), changes.length, changes[ 0 ]?.detail ],
-      [ "pro", "pro", true, 1, rField ]
+    actualChecked = [
+      rField.value
+      ( new FormData rForm ).get "tier"
+      rField.checkValidity()
+      changes.length
+      changes[ 0 ]?.detail
+    ]
+    assert.deepEqual actualChecked, [ "pro", "pro", true, 1, rField ]
 
     radios[ 2 ].checked = true
     emit radios[ 2 ], "input"
     await sleep 20
-    assert.deepEqual [ rField.value, ( ( new FormData rForm ).get "tier" ) ], [ "team", "team" ]
+    assert.deepEqual [ rField.value, (( new FormData rForm ).get "tier" )],
+      [ "team", "team" ]
 
     rForm.reset()
     await sleep 30
-    assert.deepEqual [ rField.value, ( ( new FormData rForm ).get "tier" ), rField.checkValidity() ],
-      [ null, null, false ]
+    actualReset = [
+      rField.value
+      ( new FormData rForm ).get "tier"
+      rField.checkValidity()
+    ]
+    assert.deepEqual actualReset, [ null, null, false ]
     rForm.remove()
 
 export default ->

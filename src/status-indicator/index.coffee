@@ -5,7 +5,7 @@ import {
   styleable, reactive
   eventful
 } from "@dashkite/wayland"
-import { component, icons, compact } from "@dashkite/posh"
+import { component, icons, compact } from "@dashkite/verve"
 
 import EventReactor from "@dashkite/reactive/event-reactor"
 
