@@ -1,6 +1,5 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import esbuild from "esbuild"
 import assert from "@dashkite/assert"
 import { test } from "@dashkite/amen"
 
@@ -73,17 +72,15 @@ export default ->
         await checkFilePurity filePath
       return
 
-    test "esbuild bundles @dashkite/vellum browser entrypoint as ESM", ->
-      built = await esbuild.build
-        entryPoints: [ path.join srcRoot, "index.js" ]
-        bundle: true
-        write: false
-        format: "esm"
-        platform: "browser"
-        conditions: [ "browser", "import", "default" ]
-      assert.equal built.errors.length, 0
-      assert ( built.outputFiles[ 0 ].text.length > 0 ),
-        "expected non-empty esbuild browser bundle"
+    test "Atlas resolves @dashkite/vellum browser ESM import map cleanly", ->
+      origin = process.env.ATLAS_URL
+      assert origin?, "expected ATLAS_URL from genie-atlas test hook"
+      res = await fetch "#{origin}/import-map.json"
+      assert.equal res.status, 200
+      importMap = await res.json()
+      keys = Object.keys ( importMap?.imports ? {})
+      assert ( keys.length > 0 ),
+        "expected non-empty Atlas browser import map"
       return
 
   ]

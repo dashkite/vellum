@@ -1,0 +1,33 @@
+doctype html
+html
+  head
+    meta(charset="utf-8")
+    title Vellum Before-Define Test
+  body
+    form#pre-form
+      form-field#pre-textarea(name="body" type="prose" label="Body" input required)
+        textarea(slot="input") Initial
+        div(slot="hint") Tip
+      form-field#pre-no-attr(name="plain" label="Plain")
+        textarea(slot="input") NoInputAttr
+      form-field#pre-select(name="role" label="Role" input required)
+        select(slot="input")
+          option(value="") Choose
+          option(value="editor" selected) Editor
+          option(value="admin") Admin
+      form-field#pre-internal(name="email" type="email" label="Email" value="ada@example.org" required)
+      form-autocomplete#pre-auto(name="author" value="Ada" placeholder="Author")
+        div(slot="option" data-value="ada") Ada
+    named-icon#pre-icon(name="information")
+    status-bar#pre-status-bar
+      message-bar#pre-message-bar
+      status-indicator#pre-status-indicator
+    script.
+      window.__beforeDefineSnapshot = {
+        formFieldDefined: Boolean(customElements.get("form-field")),
+        namedIconDefined: Boolean(customElements.get("named-icon")),
+        hasShadowBefore: Boolean(
+          document.getElementById("pre-textarea").shadowRoot
+        )
+      };
+    script(type="module" src="/test/client/before-define.js")

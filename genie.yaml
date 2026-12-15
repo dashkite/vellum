@@ -9,7 +9,9 @@ pug:
         glob:
           - src/**/*.pug
       - preset: html
-        glob: test/client/index.pug
+        glob:
+          - test/client/index.pug
+          - test/client/before-define.pug
 
 stylus:
   targets:
@@ -23,9 +25,12 @@ stylus:
 
 atlas:
   build: ./build/browser
-  target: ./build/browser/test/client/index.html
+  targets:
+    - ./build/browser/test/client/index.html
+    - ./build/browser/test/client/before-define.html
   entries:
     - ./build/browser/test/client/index.js
+    - ./build/browser/test/client/before-define.js
 
 audit:
   autonomous: true
