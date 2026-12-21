@@ -39,15 +39,16 @@ input
 [part="options"]
   display flex
   flex-flow column
-  gap 0.5rem
+  gap calc(2 * var(--quantum, 0.25rem))
   margin 0
-  padding 0.5rem
+  padding calc(2 * var(--quantum, 0.25rem))
   border-radius var(--radius-surface, 0.5rem)
-  border var(--border-width, 1px) solid var(--accent)
-  background var(--background)
+  border var(--border-width, 1px) solid s("var(--border-color, var(--accent, color-mix(in oklch, var(--foreground, currentColor) 14%, var(--background, Canvas))))")
+  background-color var(--surface-overlay, var(--background, Canvas))
+  box-shadow var(--shadow-floating, none)
   width 100%
-  max-block-size 16rem
-  overflow scroll
+  max-block-size calc(64 * var(--quantum, 0.25rem))
+  overflow auto
 
 slot[name='option']::slotted(*)
   list-style none

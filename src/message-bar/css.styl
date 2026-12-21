@@ -16,39 +16,46 @@
 .container
   display flex
   align-items center
-  min-height s("calc(1lh + 0.5rem)")
+  min-height s("calc(1lh + 2 * var(--quantum, 0.25rem))")
   border-radius var(--radius-control, 0.5rem)
+  box-shadow var(--shadow-raised, var(--contact-shadow, none))
   color var(--background)
-  padding-inline 0.25rem
+  text-box-trim trim-both
+  text-box-edge cap alphabetic
+  padding-inline var(--quantum, 0.25rem)
   text-wrap nowrap
-  overflow scroll
+  overflow auto
 
   &::before
-    margin-inline 0.5rem
+    margin-inline calc(2 * var(--quantum, 0.25rem))
 
   &.fade
     animation fade 10s ease alternate
   
   &.success
-    background var(--success)
+    background-color var(--success)
+    color var(--on-success, var(--background))
     &::before
       // checkmark
       content "\2713"
 
   &.info
-    background var(--info)
+    background-color var(--info)
+    color var(--on-info, var(--background))
     &::before
       // circle i
       content "\24d8"
 
   &.warning
-    background var(--warning)
+    background-color var(--warning)
+    color var(--on-warning, var(--background))
     &::before
       // triangle exclamation
       content "\26A0"
 
   &.failure
-    background var(--failure)
+    background-color var(--failure)
+    color var(--on-failure, var(--background))
     // circle x
     &::before
       content "\24e7"

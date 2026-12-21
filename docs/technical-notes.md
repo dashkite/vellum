@@ -15,3 +15,27 @@ Standard DOM `change` events are non-composed (`composed: false`). Events fired 
 ### Popover Hint Anchoring and Feature Detection
 
 Verve (`verve/src/forms/field.styl`) positions and styles field hint popovers using the unified CSS selector `:is([popover="hint"], [popover="auto"]):has( + div > label)`. At module load time, `src/form-field/html.coffee` feature-detects `popover="hint"` support on a probe `<div>`. Browsers supporting `"hint"` receive `popover="hint"`, while browsers lacking `"hint"` fall back to `popover="auto"`, both styled identically by Verve's `@layer forms` popover rule so light-dismiss and toggle behavior remain functional. Empty `hint=""` and `error=""` attribute strings are filtered out before rendering so icon-only chrome never appears without content.
+
+### Surface Elevation and Polarity-Safe Status Tokens
+
+Floating and status-filled Vellum components consume Verve's `@layer lexicon` elevation and reverse-polarity ink tokens with consumption-site fallbacks so standalone Shadow DOM rendering continues to work when Light DOM stylesheets are absent. Inside `<form-autocomplete>`, `[part="options"]` layers `--surface-overlay` (`var(--background, Canvas)` fallback) with `--shadow-floating` (`none` fallback) and `--quantum` spacing so open option lists separate cleanly from underlying form cards in both light and dark modes. Inside `<message-bar>`, `.container.{success,info,warning,failure}` pairs `background-color: var(--{status})` with `color: var(--on-{status}, var(--background))`, `--shadow-raised`, and `text-box-trim: trim-both` (`text-box-edge: cap alphabetic`) so status notifications preserve verified APCA contrast and optical vertical centering across all Colorist palette families and custom overrides.
+
+### Candidate Component Backlog From Base UI And LiftKit Audit
+
+Cross-auditing LiftKit's forty-five Base UI React components against `@dashkite/verve`, `@dashkite/vellum`, and `@dashkite/arbor` partitions the modern UI widget space into three tiers for roadmap planning:
+
+1. **Handled Natively By Semantic HTML5 And Verve (Zero Custom Element Required)**:
+   - **Action & Display Primitives**: `Button`, `Icon Button` (via `:has(> :is(.icon, svg, named-icon):only-child)`), `Card` and `GoldenBox` (`.surface`, `.surface.elevated`, `.surface.interactive`, boundary `text-box-trim`), `Container` (`.container`), `Section`, `Separator` (`<hr>`), `Placeholder`, `Avatar` (`<figure>` / `<img>`), and `StateLayer` (pure-CSS `--_state-layer` `background-image` veil).
+   - **Semantic Data & Disclosure Primitives**: `Table` (`<figure><table>`), `Collapsible` and single-item `Accordion` (`<details>` / `<summary>`), `Progress` (`<progress>`), `Meter` (`<meter>`), `Dialog` and `Alert Dialog` (`<dialog>`), `Fieldset` (`<fieldset>` / `<legend>`), `Form` (`<form>`), `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, and `Color Input` (`<input type="color">`).
+2. **Already Covered In Vellum Or Synthesized By Arbor**:
+   - **Vellum**: `<named-icon>`, `<form-field>` (unifying `Field`, validation errors, and anchored `[popover="hint"]` reveals), `<form-autocomplete>` (foundation for `Autocomplete` and `Combobox`), `<message-bar>` (transient and persistent status banner), `<status-indicator>`, and `<status-bar>`.
+   - **Arbor**: `<badge-pill>` (`Badge`), `<checkbox-field>` (`Checkbox Group` / boolean fields), and `<media-field>` (presigned S3 upload/preview).
+3. **Prioritized Zero-React Wayland Candidates For Vellum**:
+   - **`<tab-group>`** (*Tabs*): Roving-`tabindex` ARIA `tablist` / `tab` / `tabpanel` switcher for multi-facet views and inspectors without full route transitions.
+   - **`<switch-field>`** (*Switch*): Form-associated (`ElementInternals`) `role="switch"` boolean toggle control complementing checkboxes for immediate preference and feature-flag state.
+   - **`<popover-menu>`** (*Menu*, *Context Menu*, *Menubar*, *Navigation Menu*): Action and overflow menu pairing native `popover="auto"` light-dismiss and CSS Anchor Positioning (`position-area`, `position-try`) with `ArrowDown` / `ArrowUp` / `Home` / `End` focus management.
+   - **`<tooltip-hint>`** (*Tooltip*, *Preview Card*): Hover- and focus-triggered `popover="hint"` callout anchored via CSS Anchor Positioning, generalizing `<form-field>`'s label hint trigger to arbitrary icon buttons and compact toolbar controls.
+   - **`<segmented-toggle>`** (*Toggle*, *Toggle Group*, *Toolbar*): Single- or multi-select `aria-pressed` / `role="radiogroup"` pill group with shared quantum height parity.
+   - **`<toast-region>`** (*Toast*, or queued `<message-bar>` mode): Polite `aria-live` stack managing concurrent background settlement notifications without overwriting active alerts.
+   - **`<number-field>` / `<slider-field>`** (*Number Field*, *Slider*): Form-associated stepped numeric and scrubbable range controls with live `Intl.NumberFormat` unit display for Presentational Overlays.
+   - **`<accordion-group>`** (*Multi-item Accordion*): Optional coordinator around native `<details name="...">` exclusive disclosures when animated height transitions or `aria-expanded` telemetry are needed.
