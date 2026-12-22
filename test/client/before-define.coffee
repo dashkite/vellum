@@ -41,6 +41,9 @@ do ->
       preSelect = document.getElementById "pre-select"
       preInternal = document.getElementById "pre-internal"
       preAuto = document.getElementById "pre-auto"
+      preCheckbox = document.getElementById "pre-checkbox"
+      preHidden = document.getElementById "pre-hidden"
+      preBadge = document.getElementById "pre-badge"
       preIcon = document.getElementById "pre-icon"
       preStatusBar = document.getElementById "pre-status-bar"
       preMessageBar = document.getElementById "pre-message-bar"
@@ -48,6 +51,7 @@ do ->
 
       for el in [
         preTextarea, preNoAttr, preSelect, preInternal, preAuto,
+        preCheckbox, preHidden, preBadge,
         preIcon, preStatusBar, preMessageBar, preStatusIndicator
       ]
         assert ( el.shadowRoot? ), "#{ el.localName }##{ el.id } has shadowRoot"
@@ -77,6 +81,10 @@ do ->
       eq ( data.get "role" ), "editor", "FormData.role"
       eq ( data.get "email" ), "ada@example.org", "FormData.email"
       eq ( data.get "author" ), "Ada", "FormData.author"
+      eq ( data.get "featured" ), "true", "FormData.featured"
+      eq ( data.get "postId" ), "post-7", "FormData.postId"
+      eq ( preBadge.shadowRoot.querySelector ".badge" )?.textContent,
+        "Published", "preBadge.textContent"
 
       assert ( preAuto.shadowRoot.querySelector "input" )?
       eq preAuto.value, "Ada", "preAuto.value"

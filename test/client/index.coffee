@@ -6,6 +6,8 @@ import Registry from "@dashkite/registry"
 
 import "../../src/index"
 import formFieldSuite from "./form-field"
+import formControlsSuite from "./form-controls"
+import displayFieldsSuite from "./display-fields"
 
 icons =
   information: "information-line"
@@ -59,6 +61,8 @@ do ->
   try
     results = await test "Vellum", [
       formFieldSuite()
+      formControlsSuite()
+      displayFieldsSuite()
       statusBarSuite
     ]
     await mountMimicFixture()

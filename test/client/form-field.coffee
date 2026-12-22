@@ -601,6 +601,94 @@ checkboxAndRadioGroupTests = ->
     assert.deepEqual actualReset, [ null, null, false ]
     rForm.remove()
 
+disabledValidityClearingTests = ->
+  label =
+    "disabled host, fieldset, and control clear validity and restore on enable"
+  test label, ->
+    form = document.createElement "form"
+    form.innerHTML = """
+      <fieldset id="d-fieldset">
+        <form-field
+          id="d-attr"
+          name="title"
+          label="Title"
+          required
+          disabled
+          value=""
+        ></form-field>
+        <form-field
+          id="d-slot"
+          name="body"
+          label="Body"
+          input
+          required
+          disabled
+        >
+          <textarea slot="input"></textarea>
+        </form-field>
+        <form-field id="d-ctrl" name="slug" label="Slug" input required>
+          <input slot="input" required disabled value="">
+        </form-field>
+        <form-field
+          id="d-fs"
+          name="summary"
+          label="Summary"
+          required
+          value=""
+        ></form-field>
+      </fieldset>
+    """
+    document.body.appendChild form
+    await sleep 40
+
+    fieldset = form.querySelector "#d-fieldset"
+    dAttr = form.querySelector "#d-attr"
+    dSlot = form.querySelector "#d-slot"
+    dCtrl = form.querySelector "#d-ctrl"
+    dFs = form.querySelector "#d-fs"
+
+    assert.deepEqual [ dAttr.checkValidity(), dAttr.validity.valueMissing ],
+      [ true, false ]
+    assert.deepEqual [ dSlot.checkValidity(), dSlot.validity.valueMissing ],
+      [ true, false ]
+    assert.deepEqual [ dCtrl.checkValidity(), dCtrl.validity.valueMissing ],
+      [ true, false ]
+    assert.deepEqual [ dFs.checkValidity(), dFs.validity.valueMissing ],
+      [ false, true ]
+    assert.equal form.checkValidity(), false
+
+    dAttr.setValidity { valueMissing: true }, "Required"
+    assert.deepEqual [ dAttr.checkValidity(), dAttr.validity.valueMissing ],
+      [ true, false ]
+
+    fieldset.disabled = true
+    await sleep 40
+    assert.deepEqual [ dFs.checkValidity(), dFs.validity.valueMissing ],
+      [ true, false ]
+    assert.equal form.checkValidity(), true
+
+    dFs.setValidity { valueMissing: true }, "Required while fieldset disabled"
+    assert.deepEqual [ dFs.checkValidity(), dFs.validity.valueMissing ],
+      [ true, false ]
+
+    fieldset.disabled = false
+    await sleep 40
+    assert.deepEqual [ dFs.checkValidity(), dFs.validity.valueMissing ],
+      [ false, true ]
+    assert.equal dAttr.checkValidity(), true
+    assert.equal dSlot.checkValidity(), true
+    assert.equal dCtrl.checkValidity(), true
+
+    dAttr.removeAttribute "disabled"
+    dSlot.removeAttribute "disabled"
+    await sleep 40
+    assert.deepEqual [ dAttr.checkValidity(), dAttr.validity.valueMissing ],
+      [ false, true ]
+    assert.deepEqual [ dSlot.checkValidity(), dSlot.validity.valueMissing ],
+      [ false, true ]
+
+    form.remove()
+
 export default ->
   test "form-field", [
     internalInputTests()
@@ -611,4 +699,5 @@ export default ->
     formResetAndFieldsetDisabledTests()
     wrappedSlotMutationTests()
     checkboxAndRadioGroupTests()
+    disabledValidityClearingTests()
   ]

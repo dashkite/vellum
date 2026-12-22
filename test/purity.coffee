@@ -78,9 +78,20 @@ export default ->
       res = await fetch "#{origin}/import-map.json"
       assert.equal res.status, 200
       importMap = await res.json()
-      keys = Object.keys ( importMap?.imports ? {})
+      imports = importMap?.imports ? {}
+      keys = Object.keys imports
       assert ( keys.length > 0 ),
         "expected non-empty Atlas browser import map"
+      assert imports[ "@dashkite/flashdom" ]?,
+        "expected @dashkite/flashdom in Atlas browser import map"
+      for relFile in [
+        "widgets-css.js"
+        "text.js"
+        "form-controls/index.js"
+        "display-fields/index.js"
+      ]
+        assert ( await fileExists ( path.join srcRoot, relFile )),
+          "expected compiled browser artifact #{ relFile }"
       return
 
   ]

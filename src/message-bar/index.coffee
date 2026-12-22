@@ -59,4 +59,5 @@ class extends do Fn.pipe [
           return
         return
 
-  @tag "message-bar"
+  if !( customElements.get "message-bar" )
+    @tag "message-bar"

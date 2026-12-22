@@ -16,6 +16,37 @@ isCheckableInput = ( control ) ->
 isRadioInput = ( control ) ->
   ( control?.localName == "input" ) && ( control.type == "radio" )
 
+isControlDisabled = ( control ) ->
+  ( Boolean control?.disabled ) || ( control?.willValidate == false )
+
+isHostOrAnchorDisabled = ( host, anchor ) ->
+  ( Boolean host?.hasAttribute? "disabled" ) ||
+    ( Boolean host?._fieldsetDisabled ) ||
+    ( isControlDisabled anchor )
+
+guardSetValidity = ( ctor ) ->
+  original = ctor::setValidity
+  if typeof original == "function"
+    ctor::setValidity = ( flags, message, anchor ) ->
+      if isHostOrAnchorDisabled @, anchor
+        original.call @, {}
+      else
+        original.call @, flags, message, anchor
+  return
+
+attachFormCallbacks = ( ctor ) ->
+  guardSetValidity ctor
+  ctor::formResetCallback = ->
+    @handle.channel.send name: "reset"
+    return
+  ctor::formDisabledCallback = ( disabled ) ->
+    @_fieldsetDisabled = Boolean disabled
+    if @_fieldsetDisabled
+      @setValidity? {}
+    @handle.channel.send { name: "formDisabled", disabled }
+    return
+  return
+
 selectHasOption = ( select, value ) ->
   ( Array.from select.options ).some ( option ) ->
     option.value == value
@@ -138,23 +169,27 @@ resetInternalControl = ( dom, internal ) ->
   return
 
 syncRadioGroupHost = ({ dom, controls, fieldsetDisabled }) ->
+  effectiveDisabled = fieldsetDisabled || ( dom.hasAttribute "disabled" )
   checked = controls.find ( radio ) -> radio.checked
   dom.value = if checked? then checked.value else null
-  if checked?
-    if checked.validity?
+  if effectiveDisabled
+    dom.setValidity {}
+  else if checked?
+    if !( isControlDisabled checked ) && ( checked.validity? )
       dom.setValidity checked.validity, checked.validationMessage, checked
     else
       dom.setValidity {}
   else
-    first = controls[ 0 ]
+    activeAnchor =
+      ( controls.find ( radio ) -> !( isControlDisabled radio )) ?
+        controls[ 0 ]
     needsValue = ( dom.hasAttribute "required" ) ||
       ( controls.some ( radio ) -> radio.required )
-    enabled = !( fieldsetDisabled || dom.hasAttribute "disabled" ) &&
-      ( controls.some ( radio ) -> !radio.disabled )
+    enabled = controls.some ( radio ) -> !( isControlDisabled radio )
     if needsValue && enabled
-      message = first?.validationMessage ||
+      message = activeAnchor?.validationMessage ||
         "Please select one of these options."
-      dom.setValidity { valueMissing: true }, message, first
+      dom.setValidity { valueMissing: true }, message, activeAnchor
     else
       dom.setValidity {}
   return
@@ -174,23 +209,19 @@ class extends do Fn.pipe [
   ]
 
   @tag: ( name ) ->
-    define = customElements.define
-    captured = null
-    customElements.define = ( tagName, ctor ) ->
-      captured = { tagName, ctor }
-    try
-      super name
-    finally
-      customElements.define = define
-    if captured?
-      { ctor } = captured
-      ctor::formResetCallback = ->
-        @handle.channel.send name: "reset"
-        return
-      ctor::formDisabledCallback = ( disabled ) ->
-        @handle.channel.send { name: "formDisabled", disabled }
-        return
-      define.call customElements, captured.tagName, ctor
+    if !( customElements.get name )
+      define = customElements.define
+      captured = null
+      customElements.define = ( tagName, ctor ) ->
+        captured = { tagName, ctor }
+      try
+        super name
+      finally
+        customElements.define = define
+      if captured?
+        { ctor } = captured
+        attachFormCallbacks ctor
+        define.call customElements, captured.tagName, ctor
     return
 
   @sheets [
@@ -211,6 +242,7 @@ class extends do Fn.pipe [
   @reactor ( reactor ) ->
 
     boundControls = []
+    independentlyDisabled = new WeakSet
     controlAbort = null
     childObserver = null
     fieldsetDisabled = false
@@ -219,6 +251,7 @@ class extends do Fn.pipe [
     previousDisabledAttr = undefined
 
     syncHostFromControls = ( controls, isRadioGroup ) =>
+      effectiveDisabled = fieldsetDisabled || ( @dom.hasAttribute "disabled" )
       if controls.length == 0
         @dom.setValidity {}
       else if isRadioGroup
@@ -230,7 +263,9 @@ class extends do Fn.pipe [
             if control.checked then control.value else null
           else
             control.value
-        if control.validity?
+        if effectiveDisabled || ( isControlDisabled control )
+          @dom.setValidity {}
+        else if control.validity?
           @dom.setValidity control.validity, control.validationMessage, control
         else
           @dom.setValidity {}
@@ -274,18 +309,25 @@ class extends do Fn.pipe [
           isNewControl
         }
         for control in controls
+          if isNewControl &&
+              !currentDisabledAttr &&
+              ( control.hasAttribute "disabled" )
+            independentlyDisabled.add control
+          else if !currentDisabledAttr && !( control.hasAttribute "disabled" )
+            independentlyDisabled.delete control
           syncBooleanAttr
             control: control
             name: "required"
             current: currentRequiredAttr
             previous: previousRequiredAttr
             isNewControl: isNewControl
-          syncBooleanAttr
-            control: control
-            name: "disabled"
-            current: currentDisabledAttr
-            previous: previousDisabledAttr
-            isNewControl: isNewControl
+          if !( independentlyDisabled.has control )
+            syncBooleanAttr
+              control: control
+              name: "disabled"
+              current: currentDisabledAttr
+              previous: previousDisabledAttr
+              isNewControl: isNewControl
       else
         syncInternalControl
           control: controls[ 0 ]
@@ -375,8 +417,11 @@ class extends do Fn.pipe [
       switch event.name
         when "formDisabled"
           fieldsetDisabled = Boolean event.disabled
+          @dom._fieldsetDisabled = fieldsetDisabled
           syncActiveControls()
         when "connect"
+          fieldsetDisabled = Boolean @dom._fieldsetDisabled
+          @dom._fieldsetDisabled = fieldsetDisabled
           observeLightDom()
           syncActiveControls()
         when "modify", "slotchange"

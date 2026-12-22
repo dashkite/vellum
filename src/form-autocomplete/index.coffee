@@ -33,4 +33,5 @@ class extends do Fn.pipe [
       yield event
     return
 
-  @tag "form-autocomplete"
+  if !( customElements.get "form-autocomplete" )
+    @tag "form-autocomplete"

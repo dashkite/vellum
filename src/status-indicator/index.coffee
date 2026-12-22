@@ -43,4 +43,5 @@ class extends do Fn.pipe [
             @render html message
         return
 
-  @tag "status-indicator"
+  if !( customElements.get "status-indicator" )
+    @tag "status-indicator"

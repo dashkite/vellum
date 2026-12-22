@@ -10,4 +10,5 @@ class extends do Fn.pipe [ shadowed, renderable, styleable ]
 
   @connect -> @render html()
 
-  @tag "status-bar"
+  if !( customElements.get "status-bar" )
+    @tag "status-bar"

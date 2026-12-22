@@ -1,23 +1,81 @@
 # Vellum Reference
 
-This document specifies the public custom element contracts, properties, methods, events, and internal module exports for `@dashkite/vellum`.
+This document specifies the public custom element contracts, properties, methods, events, stylesheet and registration exports, and internal module exports for `@dashkite/vellum`.
 
 ## Package Entrypoints
 
-Importing `@dashkite/vellum` defines all six custom elements in `customElements` in a single browser ESM evaluation:
+Importing `@dashkite/vellum` idempotently defines all fourteen custom elements in `customElements` in a single browser ESM evaluation and exposes `widgetsSheet`, `registerFormControls`, and `registerDisplayFields`:
 
 ```coffeescript
-import "@dashkite/vellum"
+import {
+  widgetsSheet,
+  registerFormControls,
+  registerDisplayFields
+} from "@dashkite/vellum"
 
 assert ( customElements.get "form-field" )?
-assert ( customElements.get "named-icon" )?
+assert ( customElements.get "checkbox-field" )?
+assert ( customElements.get "badge-pill" )?
+assert ( widgetsSheet.includes "@layer vellum-widgets" )
 ```
 
-Subpath imports such as `@dashkite/vellum/form-field/index` resolve to `./build/browser/src/form-field/index.js` under the `"browser"` export condition.
+Subpath imports such as `@dashkite/vellum/form-field/index`, `@dashkite/vellum/form-controls/index`, `@dashkite/vellum/display-fields/index`, and `@dashkite/vellum/widgets-css` resolve to `./build/browser/src/*.js` under the `"browser"` export condition.
+
+## widgetsSheet
+
+$widgetsSheet \to string$
+
+Compiled `@layer vellum-widgets` CSS string providing Shadow-DOM layout, border-compensated form control sizing, reversed `.badge` pill styling, and `.figure-bleed img` media layout rules for Wayland `@sheets` adoption. Exported as `widgetsSheet` from `@dashkite/vellum` and as the default export of `@dashkite/vellum/widgets-css`.
+
+```coffeescript
+assert ( widgetsSheet.includes "@layer vellum-widgets" )
+```
+
+## registerFormControls
+
+$registerFormControls: \to \emptyset$
+
+Idempotently registers `<checkbox-field>`, `<media-field>`, and `<hidden-input>` in `customElements`. Invoked automatically when `@dashkite/vellum` or `@dashkite/vellum/form-controls/index` is evaluated, and safe to call repeatedly.
+
+## defineCheckboxField
+
+$defineCheckboxField: \to handle$
+
+Idempotently registers `<checkbox-field>` and returns its Wayland `Handle` class.
+
+## defineMediaField
+
+$defineMediaField: \to handle$
+
+Idempotently registers `<media-field>` and returns its Wayland `Handle` class.
+
+## defineHiddenInput
+
+$defineHiddenInput: \to handle$
+
+Idempotently registers `<hidden-input>` and returns its Wayland `Handle` class.
+
+## registerDisplayFields
+
+$registerDisplayFields: \to \emptyset$
+
+Idempotently registers `<byline-field>`, `<figure-bleed>`, `<badge-pill>`, `<time-stamp>`, and `<readonly-text>` in `customElements`. Invoked automatically when `@dashkite/vellum` or `@dashkite/vellum/display-fields/index` is evaluated, and safe to call repeatedly.
+
+## defineDisplayWidget
+
+$defineDisplayWidget: tag, attributes, renderer \to handle$
+
+Validates `tag` (hyphenated custom element name), `attributes` (array of observed attribute names), and `renderer` (`( host ) -> node` function), throwing a `TypeError` on contract violations, then idempotently defines and returns a Shadow-DOM Wayland `Handle` class adopting `[ component, color, widgetsCss ]`.
+
+```coffeescript
+HandleClass = defineDisplayWidget "stat-chip", [ "value" ], ( host ) ->
+  HTML.span ( host.getAttribute "value" ) ? ""
+assert ( customElements.get "stat-chip" )?
+```
 
 ## form-field
 
-Form-associated custom element (`@formAssociated = true`, `delegatesFocus: true`) that pairs a label, optional hint popover, native or slotted form control, and error admonition. Implements `formResetCallback` and `formDisabledCallback` so `form.reset()` restores internal `<input>` defaults and resynchronizes slotted controls, and `<fieldset disabled>` propagates disabled state to the active control without mutating the host `disabled` attribute.
+Form-associated custom element (`@formAssociated = true`, `delegatesFocus: true`) that pairs a label, optional hint popover, native or slotted form control, and error admonition. Implements `formResetCallback` and `formDisabledCallback` so `form.reset()` restores internal `<input>` defaults and resynchronizes slotted controls, and `<fieldset disabled>` propagates disabled state to the active control without mutating the host `disabled` attribute. Natively clears `ElementInternals` validity flags whenever the host (`disabled` attribute or ancestor `<fieldset disabled>`) or active control (`disabled` or `willValidate == false`) is disabled, and restores validation automatically when re-enabled.
 
 ### Observed Attributes
 
@@ -26,7 +84,7 @@ Form-associated custom element (`@formAssociated = true`, `delegatesFocus: true`
 - `value`: Initial or updated string value mirrored to the active control when the host attribute changes. Removing `value` on a slotted checkbox removes the child `value` attribute so native `"on"` submission is preserved.
 - `input`: Boolean presence attribute switching the control area from internal `<input>` to `<slot name="input">`.
 - `required`: Boolean presence attribute forwarded to the internal or slotted control.
-- `disabled`: Boolean presence attribute forwarded to the internal or slotted control and dimming the field host (alongside ancestor `<fieldset disabled>` state).
+- `disabled`: Boolean presence attribute forwarded to the internal or slotted control, dimming the field host, and clearing `ElementInternals` validity flags (alongside ancestor `<fieldset disabled>` state).
 - `label`: Inline text fallback when no `[slot="label"]` child is provided.
 - `hint`: Non-empty inline text fallback when no `[slot="hint"]` child is provided. Empty `""` suppresses hint chrome.
 - `error`: Non-empty inline text fallback when no `[slot="error"]` child is provided. Empty `""` suppresses error chrome.
@@ -72,7 +130,7 @@ Returns `"form-field"`.
 
 $validity \to state$
 
-Returns the `ValidityState` managed by `ElementInternals`, mirrored from the active internal or slotted control.
+Returns the `ValidityState` managed by `ElementInternals`, mirrored from the active internal or slotted control when enabled and cleared to valid when disabled.
 
 ```coffeescript
 assert.equal field.validity.valueMissing, true
@@ -94,7 +152,7 @@ Returns whether the field participates in constraint validation.
 
 $checkValidity: \to boolean$
 
-Evaluates constraint validation via `ElementInternals` and returns `true` when valid.
+Evaluates constraint validation via `ElementInternals` and returns `true` when valid or disabled.
 
 ```coffeescript
 assert.equal field.checkValidity(), false
@@ -110,7 +168,7 @@ Evaluates constraint validation and displays browser validation feedback anchore
 
 $setValidity: flags, message, anchor \to \emptyset$
 
-Forwards custom validity flags, message, and anchor element to `ElementInternals.setValidity`.
+Forwards custom validity flags, message, and anchor element to `ElementInternals.setValidity`, clearing flags to `{}` automatically whenever the host (`disabled` attribute or `<fieldset disabled>`) or `anchor` (`disabled` or `willValidate == false`) is disabled.
 
 ### Events
 
@@ -135,6 +193,70 @@ Form-associated autocomplete text input (`@formAssociated = true`) pairing a sha
 - `search`: Dispatched on keyup with `detail: input.value` for query keys other than navigation keys.
 - `input`: Dispatched when `Options.set` applies an option or when typing updates `field.value`.
 - `change`: Dispatched when `Enter` or pointer click selects an option.
+
+## checkbox-field
+
+Form-associated boolean checkbox control (`@formAssociated = true`) adopting `[ component, forms, widgetsSheet ]`. Synchronizes `"true"` and `"false"` string values to `ElementInternals` from either the `checked` boolean attribute or `value="true"`, supports `formDisabledCallback` for `<fieldset disabled>`, renders optional `label`, `hint`, and `error` chrome, and dispatches a composed `change` `CustomEvent` (`detail: { detail: field }`) when toggled.
+
+### Observed Attributes
+
+- `name`, `value`, `checked`, `disabled`, `label`, `hint`, `error`
+
+## media-field
+
+Form-associated URL input control (`@formAssociated = true`) adopting `[ component, forms, widgetsSheet ]`. Renders `<input type="url">` inside `.field-control` alongside optional `label`, `hint`, and `error` chrome, renders a `.figure-bleed img` preview whenever the `value` attribute is non-empty, supports `formDisabledCallback` for `<fieldset disabled>`, and dispatches a composed `input` `CustomEvent` (`detail: { detail: field }`) as the actor edits the URL.
+
+### Observed Attributes
+
+- `name`, `value`, `disabled`, `label`, `placeholder`, `hint`, `error`, `required`
+
+## hidden-input
+
+Form-associated hidden value carrier (`@formAssociated = true`) adopting `[ component ]`. Renders `<input type="hidden">` in its shadow root and synchronizes `name` and `value` with `ElementInternals` for `FormData` submission.
+
+### Observed Attributes
+
+- `name`, `value`
+
+## byline-field
+
+Shadow-DOM attribution display component adopting `[ component, color, widgetsSheet ]`. Renders `<span class="byline">` with an optional `<span class="byline-label">${label}: </span>` prefix and `<strong>${value}</strong>`.
+
+### Observed Attributes
+
+- `label`, `value`
+
+## figure-bleed
+
+Shadow-DOM media display component adopting `[ component, color, widgetsSheet ]`. Renders `<figure class="figure-bleed"><img src="${value}" alt="${label}"></figure>` when `value` is non-empty and `<div class="figure-empty"></div>` when `value` is empty.
+
+### Observed Attributes
+
+- `value`, `label`
+
+## badge-pill
+
+Shadow-DOM badge component adopting `[ component, color, widgetsSheet ]`. Renders `<span class="badge">` displaying `formatted` when present or falling back to `value`.
+
+### Observed Attributes
+
+- `value`, `formatted`, `label`
+
+## time-stamp
+
+Shadow-DOM timestamp component adopting `[ component, color, widgetsSheet ]`. Renders `<time datetime="${value}">` displaying `formatted` when present or falling back to `value`.
+
+### Observed Attributes
+
+- `value`, `formatted`, `label`
+
+## readonly-text
+
+Shadow-DOM read-only field component adopting `[ component, color, widgetsSheet ]`. Renders `<div class="readonly-field">` containing an optional `<span class="readonly-label">${label}: </span>` and `<span class="readonly-value">${value}</span>`.
+
+### Observed Attributes
+
+- `label`, `value`
 
 ## named-icon
 
@@ -164,6 +286,12 @@ Layout container component projecting `<message-bar>` and `<status-indicator>` c
 `"message bar inbox"` contract expected in `@dashkite/registry`:
 
 - $subscribe: \to channel$ where $receive: \dashrightarrow message$
+
+## createTextNode
+
+$createTextNode: value \to node$
+
+Internal helper in `src/text.coffee` coercing `value` (`""` when nullish) via `String` and returning `document.createTextNode(text)` when available (or `text` in non-DOM environments).
 
 ## events
 

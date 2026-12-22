@@ -18,6 +18,9 @@ html
       form-field#pre-internal(name="email" type="email" label="Email" value="ada@example.org" required)
       form-autocomplete#pre-auto(name="author" value="Ada" placeholder="Author")
         div(slot="option" data-value="ada") Ada
+      checkbox-field#pre-checkbox(name="featured" label="Featured" value="true")
+      hidden-input#pre-hidden(name="postId" value="post-7")
+    badge-pill#pre-badge(value="published" formatted="Published")
     named-icon#pre-icon(name="information")
     status-bar#pre-status-bar
       message-bar#pre-message-bar

@@ -22,4 +22,5 @@ class extends do Fn.pipe [
       name
     @render HTML.i class: "ri-#{ icon }"
 
-  @tag "named-icon"
+  if !( customElements.get "named-icon" )
+    @tag "named-icon"

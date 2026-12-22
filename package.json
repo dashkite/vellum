@@ -32,6 +32,7 @@
   "dependencies": {
     "@dashkite/dominator": "0.1.22",
     "@dashkite/domo": "link:../domo",
+    "@dashkite/flashdom": "link:../flashdom",
     "@dashkite/generic": "0.6.0",
     "@dashkite/joy": "link:../joy",
     "@dashkite/mercury": "0.3.1",
